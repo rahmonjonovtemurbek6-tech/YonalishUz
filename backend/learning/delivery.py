@@ -1,10 +1,36 @@
 import json
 
 from django.conf import settings
+from pywebpush import webpush
 
 from register.telegram import send_telegram_message
 from register.models import TelegramAccount
 from .models import Notification, PushSubscription
+
+
+def send_web_push(user, notification):
+    if not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
+        return
+
+    payload = json.dumps({
+        'title': notification.title,
+        'body': notification.message,
+    })
+    subscriptions = PushSubscription.objects.filter(user=user)
+    for subscription in subscriptions:
+        webpush(
+            subscription_info={
+                'endpoint': subscription.endpoint,
+                'keys': {
+                    'p256dh': subscription.p256dh,
+                    'auth': subscription.auth,
+                },
+            },
+            data=payload,
+            vapid_private_key=settings.VAPID_PRIVATE_KEY,
+            vapid_claims={'sub': settings.VAPID_SUBJECT},
+            timeout=5,
+        )
 
 
 def deliver_notification(notification_id):
@@ -13,26 +39,6 @@ def deliver_notification(notification_id):
         return
     account = TelegramAccount.objects.filter(user=notification.user).first()
     if account and settings.TELEGRAM_BOT_TOKEN:
-        send_telegram_message(account.chat_id, f'{notification.title}\n{notification.message}')
+        send_telegram_message(account.chat_id, f'{notification.title}\n\n{notification.message}')
 
-    if not (settings.VAPID_PUBLIC_KEY and settings.VAPID_PRIVATE_KEY):
-        return
-    try:
-        from pywebpush import webpush
-        subscription = PushSubscription.objects.filter(user=notification.user)
-        payload = json.dumps({
-            'title': notification.title,
-            'body': notification.message,
-        })
-        for item in subscription:
-            webpush(
-                subscription_info={
-                    'endpoint': item.endpoint,
-                    'keys': {'p256dh': item.p256dh, 'auth': item.auth},
-                },
-                data=payload,
-                vapid_private_key=settings.VAPID_PRIVATE_KEY,
-                vapid_claims={'sub': settings.VAPID_SUBJECT},
-            )
-    except Exception:
-        return
+    send_web_push(notification.user, notification)

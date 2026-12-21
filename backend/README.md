@@ -24,6 +24,16 @@ python manage.py runserver
 
 Backend manzili: `http://127.0.0.1:8000`
 
+### Railway’da deploy qilish
+
+Repository ildizidagi `Dockerfile` Railway’da Django backendni ishga tushiradi. Railway service’ni repository ildiziga ulang; build va start buyruqlarini alohida kiritish shart emas. Deploy sozlamalarida quyidagi environment variable’larni belgilang:
+
+- `DJANGO_SECRET_KEY` — maxfiy, tasodifiy production kaliti
+- `DJANGO_ALLOWED_HOSTS` — Railway bergan domen (masalan, `my-app.up.railway.app`)
+- `DB_ENGINE=postgresql` va `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` — Railway PostgreSQL service’iga ulanish qiymatlari
+
+Container ishga tushganda ma’lumotlar bazasi migratsiyalari avtomatik bajariladi. Frontend (`yonalishuz/`) alohida deploy qilinadi; uning `VITE_API_SERVER` qiymatini backend’ning public URL manziliga o‘rnating.
+
 ### Maʼlumotlar bazasini PostgreSQL ga oʻtkazish (kelajakda)
 `backend/.env.example` faylidan `backend/.env` nusxasini yarating va `DB_ENGINE=postgresql` hamda PostgreSQL maʼlumotlarini kiriting. Production muhitida `DJANGO_DEBUG=False` va kuchli `DJANGO_SECRET_KEY` oʻrnating.
 
