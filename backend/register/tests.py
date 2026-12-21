@@ -432,4 +432,49 @@ class TelegramAccountLinkTests(TestCase):
         ))
         self.assertTrue(send_message.call_args.kwargs['reply_markup']['keyboard'][0][0]['request_contact'])
 
-# Create your tests here.
+class PhoneOnlyAuthTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_registration_does_not_require_email_and_uses_phone_as_username(self):
+        response = self.client.post('/api/register/', {
+            'name': 'Aziz Aliyev',
+            'phone': '+998 90 123 45 67',
+            'password': 'StrongPassword123!',
+        }, format='json')
+
+        self.assertEqual(response.status_code, 201)
+        user = User.objects.get(username='+998901234567')
+        self.assertEqual(user.email, '')
+        self.assertEqual(Profile.objects.get(user=user).phone, '+998901234567')
+
+    def test_login_accepts_phone_number(self):
+        registered = self.client.post('/api/register/', {
+            'name': 'Dilnoza Karimova',
+            'phone': '+998911234567',
+            'password': 'StrongPassword123!',
+        }, format='json')
+        self.assertEqual(registered.status_code, 201)
+
+        response = self.client.post('/api/login/', {
+            'identifier': '+998 91 123 45 67',
+            'password': 'StrongPassword123!',
+        }, format='json')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('access', response.data)
+
+    def test_login_rejects_email_when_user_was_created_with_phone(self):
+        registered = self.client.post('/api/register/', {
+            'name': 'Bekzod',
+            'phone': '+998931234567',
+            'password': 'StrongPassword123!',
+        }, format='json')
+        self.assertEqual(registered.status_code, 201)
+
+        response = self.client.post('/api/login/', {
+            'identifier': 'student@example.test',
+            'password': 'StrongPassword123!',
+        }, format='json')
+
+        self.assertEqual(response.status_code, 400)

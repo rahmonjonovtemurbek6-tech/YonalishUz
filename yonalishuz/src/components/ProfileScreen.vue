@@ -48,7 +48,6 @@ const form = reactive({
   first_name: '',
   last_name: '',
   username: '',
-  email: '',
   phone: '',
   bio: '',
   daily_goal_minutes: 30,
@@ -219,7 +218,6 @@ function startEdit(tab = 'profile') {
     first_name: u.first_name || '',
     last_name: u.last_name || '',
     username: u.username || '',
-    email: u.email || '',
     phone: u.phone || '',
     bio: u.bio || '',
     daily_goal_minutes: u.daily_goal_minutes || 30,
@@ -451,11 +449,6 @@ const titleCls =
 
               <div class="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-1.5 mt-2.5 text-[11px] text-indigo-100/90">
 
-                <span v-if="user.email" class="flex items-center gap-1.5 break-all">
-                  <Icon name="mail" :size="13" />
-                  {{ user.email }}
-                </span>
-
                 <span v-if="user.phone" class="flex items-center gap-1.5">
                   <Icon name="phone" :size="13" />
                   {{ user.phone }}
@@ -651,17 +644,6 @@ const titleCls =
                     minlength="3"
                     maxlength="150"
                     placeholder="Username"
-                    :class="inputCls"
-                  />
-                </label>
-
-                <label class="field-label">
-                  Email
-                  <input
-                    v-model="form.email"
-                    type="email"
-                    required
-                    placeholder="Email"
                     :class="inputCls"
                   />
                 </label>

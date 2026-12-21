@@ -10,7 +10,6 @@ const router = useRouter()
 const form = reactive({
   name: '',
   username: '',
-  email: '',
   phone: '',
   password: '',
   agree: false,
@@ -19,7 +18,6 @@ const form = reactive({
 const fields = [
   { key: 'name', label: 'Ism va familiya', type: 'text', placeholder: 'Sardor Alimov', required: true },
   { key: 'username', label: 'Username (ixtiyoriy)', type: 'text', placeholder: 'sardor_dev', required: false },
-  { key: 'email', label: 'Email', type: 'email', placeholder: 'example@gmail.com', required: true },
   { key: 'phone', label: 'Telefon raqam', type: 'tel', placeholder: '+998 90 123 45 67', required: true },
   { key: 'password', label: 'Parol', type: 'password', placeholder: 'Kamida 8 ta belgi', required: true },
 ]

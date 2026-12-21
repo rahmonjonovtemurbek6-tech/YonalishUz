@@ -2,7 +2,6 @@ import secrets
 from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import status
@@ -101,9 +100,7 @@ class ChangePasswordView(APIView):
         return Response({'detail': 'Parol muvaffaqiyatli yangilandi.'})
 
 
-def find_reset_user(email, phone):
-    if email:
-        return User.objects.filter(email__iexact=email.strip().lower()).first()
+def find_reset_user(phone):
     if phone:
         profile = Profile.objects.select_related('user').filter(phone=phone).first()
         return profile.user if profile else None
@@ -116,9 +113,8 @@ class PasswordResetRequestView(APIView):
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        email = serializer.validated_data['email']
         phone = serializer.validated_data['phone']
-        user = find_reset_user(email, phone)
+        user = find_reset_user(phone)
         if user:
             PasswordResetCode.objects.filter(user=user, is_used=False).update(is_used=True)
             code = f'{secrets.randbelow(900000) + 100000}'
@@ -127,15 +123,7 @@ class PasswordResetRequestView(APIView):
                 code=code,
                 expires_at=timezone.now() + timedelta(minutes=15),
             )
-            if email and user.email:
-                send_mail(
-                    subject='YonalishUZ - Parolni tiklash kodi',
-                    message=f'Sizning parolni tiklash kodingiz: {code}\nKod 15 daqiqa amal qiladi.',
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],
-                    fail_silently=True,
-                )
-            elif phone:
+            if phone:
                 message = f'YonalishUz parolni tiklash kodi: {code}. Kod 15 daqiqa amal qiladi.'
                 account = TelegramAccount.objects.filter(user=user).first()
                 sent = send_telegram_message(account.chat_id, message) if account else False
@@ -156,7 +144,7 @@ class PasswordResetConfirmView(APIView):
         code = serializer.validated_data['code'].strip()
         new_password = serializer.validated_data['new_password']
 
-        user = find_reset_user(serializer.validated_data['email'], serializer.validated_data['phone'])
+        user = find_reset_user(serializer.validated_data['phone'])
         if not user:
             return Response({'detail': 'Maʼlumot yoki tasdiqlash kodi notoʻgʻri.'}, status=status.HTTP_400_BAD_REQUEST)
 

@@ -13,7 +13,7 @@ import { refreshNotifications, setSession, showToast } from '../store'
 
 const router = useRouter()
 
-const email = ref('')
+const identifier = ref('')
 const password = ref('')
 const showPass = ref(false)
 const error = ref('')
@@ -28,9 +28,7 @@ const telegramLoginLoading = ref(false)
 // Parolni tiklash oynasi holati
 const resetOpen = ref(false)
 const resetStep = ref(1)
-const resetEmail = ref('')
 const resetPhone = ref('')
-const resetMode = ref('email') // 'email' | 'phone'
 const resetCode = ref('')
 const resetNewPassword = ref('')
 const resetMsg = ref('')
@@ -41,7 +39,7 @@ async function login() {
   error.value = ''
   loading.value = true
   try {
-    const data = await loginApi({ email: email.value, password: password.value })
+    const data = await loginApi({ identifier: identifier.value, password: password.value })
     setSession(data)
     await refreshNotifications()
     showToast('Xush kelibsiz!')
@@ -92,7 +90,7 @@ async function sendResetCode() {
   resetLoading.value = true
   try {
     const res = await requestPasswordResetApi(
-      resetMode.value === 'email' ? { email: resetEmail.value } : { phone: resetPhone.value },
+      { phone: resetPhone.value },
     )
     resetMsg.value = res.detail
     resetStep.value = 2
@@ -108,14 +106,13 @@ async function confirmReset() {
   resetLoading.value = true
   try {
     const res = await confirmPasswordResetApi({
-      ...(resetMode.value === 'email' ? { email: resetEmail.value } : { phone: resetPhone.value }),
+    phone: resetPhone.value,
       code: resetCode.value,
       new_password: resetNewPassword.value,
     })
     showToast(res.detail)
     resetOpen.value = false
     resetStep.value = 1
-    if (resetMode.value === 'email') email.value = resetEmail.value
   } catch (e) {
     resetErr.value = e.message
   } finally {
@@ -147,17 +144,17 @@ async function confirmReset() {
 
         <form class="mt-6 space-y-4" @submit.prevent="login">
           <label class="block">
-            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Email yoki username</span>
+            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Username yoki telefon raqam</span>
             <div class="mt-1.5 flex items-center gap-2.5 h-12 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
               <svg class="text-slate-400 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
                 <path d="m3 7 9 6 9-6" />
               </svg>
               <input
-                v-model="email"
+                v-model="identifier"
                 type="text"
                 required
-                placeholder="example@gmail.com"
+                placeholder="Username yoki +998901234567"
                 class="flex-1 outline-none text-sm bg-transparent text-slate-900 dark:text-white"
               />
             </div>
@@ -185,7 +182,7 @@ async function confirmReset() {
               </button>
             </div>
             <div class="flex justify-end mt-2">
-              <button type="button" @click="resetOpen = true; resetEmail = email" class="text-xs font-medium text-brand hover:underline">
+              <button type="button" @click="resetOpen = true" class="text-xs font-medium text-brand hover:underline">
                 Parolni unutdingizmi?
               </button>
             </div>
@@ -279,15 +276,10 @@ async function confirmReset() {
         </div>
 
         <form v-if="resetStep === 1" @submit.prevent="sendResetCode" class="space-y-4">
-          <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-            <button type="button" @click="resetMode = 'email'" :class="resetMode === 'email' ? 'bg-white dark:bg-slate-900 shadow text-brand' : 'text-slate-500'" class="h-9 rounded-lg text-xs font-semibold">Email</button>
-            <button type="button" @click="resetMode = 'phone'" :class="resetMode === 'phone' ? 'bg-white dark:bg-slate-900 shadow text-brand' : 'text-slate-500'" class="h-9 rounded-lg text-xs font-semibold">Telefon</button>
-          </div>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            {{ resetMode === 'email' ? 'Roʻyxatdan oʻtgan email manzilingizni kiriting. Tasdiqlash kodi emailga yuboriladi.' : 'Roʻyxatdan oʻtgan telefon raqamingizni kiriting. Kod ulangan Telegram botga, bo‘lmasa SMS orqali yuboriladi.' }}
+            Roʻyxatdan oʻtgan telefon raqamingizni kiriting. Kod ulangan Telegram botga, boʻlmasa SMS orqali yuboriladi.
           </p>
-          <input v-if="resetMode === 'email'" v-model="resetEmail" type="email" required placeholder="example@gmail.com" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:border-brand" />
-          <input v-else v-model="resetPhone" type="tel" required placeholder="+998901234567" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:border-brand" />
+          <input v-model="resetPhone" type="tel" required placeholder="+998901234567" class="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white outline-none focus:border-brand" />
           <p v-if="resetErr" class="text-xs text-red-500">{{ resetErr }}</p>
           <button :disabled="resetLoading" class="w-full h-11 rounded-xl bg-brand text-white text-sm font-semibold">
             {{ resetLoading ? 'Yuborilmoqda...' : 'Kod yuborish' }}

@@ -121,18 +121,11 @@ class RegisterSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default='')
     username = serializers.CharField(max_length=150, required=False, allow_blank=True, default='')
-    email = serializers.EmailField()
     phone = serializers.CharField(max_length=20)
     password = serializers.CharField(
         write_only=True, min_length=8,
         error_messages={'min_length': 'Parol kamida 8 ta belgidan iborat boʻlishi kerak.'},
     )
-
-    def validate_email(self, value):
-        value = value.strip().lower()
-        if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError('Bu email bilan allaqachon roʻyxatdan oʻtilgan.')
-        return value
 
     def validate_username(self, value):
         value = value.strip()
@@ -158,15 +151,15 @@ class RegisterSerializer(serializers.Serializer):
 
     @transaction.atomic
     def create(self, data):
-        username = data.get('username') or data['email']
+        username = data.get('username') or data['phone']
         if User.objects.filter(username__iexact=username).exists():
-            raise serializers.ValidationError({'email': ['Bu email/username band.']})
+            raise serializers.ValidationError({'username': ['Bu username band.']})
         parts = data['name'].strip().split(None, 1)
         first_name = parts[0]
         last_name = data.get('last_name', '').strip() or (parts[1] if len(parts) > 1 else '')
         user = User.objects.create_user(
             username=username,
-            email=data['email'],
+            email='',
             password=data['password'],
             first_name=first_name,
             last_name=last_name,
@@ -176,19 +169,23 @@ class RegisterSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.CharField()  # Email yoki username qabul qiladi
+    identifier = serializers.CharField(required=False, allow_blank=False)
     password = serializers.CharField(write_only=True)
 
     def validate(self, data):
-        identifier = data['email'].strip()
+        identifier = data.get('identifier', '').strip()
+        if not identifier:
+            raise serializers.ValidationError({'detail': ['Username yoki telefon raqami kiritilishi shart.']})
         password = data['password']
         user = authenticate(username=identifier, password=password)
         if user is None:
-            matched = User.objects.filter(email__iexact=identifier).first()
-            if matched:
-                user = authenticate(username=matched.username, password=password)
+            phone = normalize_phone(identifier)
+            if phone:
+                profile = Profile.objects.select_related('user').filter(phone=phone).first()
+                if profile:
+                    user = authenticate(username=profile.user.username, password=password)
         if user is None:
-            raise serializers.ValidationError({'detail': ['Email/username yoki parol notoʻgʻri.']})
+            raise serializers.ValidationError({'detail': ['Username/telefon raqami yoki parol notoʻgʻri.']})
         if not user.is_active:
             raise serializers.ValidationError({'detail': ['Bu akkaunt bloklangan.']})
         ensure_profile(user)
@@ -200,7 +197,6 @@ class ProfileUpdateSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150, required=False)
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     username = serializers.CharField(max_length=150, required=False)
-    email = serializers.EmailField(required=False)
     phone = serializers.CharField(max_length=20, required=False, allow_blank=True, allow_null=True)
     bio = serializers.CharField(max_length=500, required=False, allow_blank=True)
     avatar = serializers.ImageField(required=False, allow_null=True)
@@ -223,13 +219,6 @@ class ProfileUpdateSerializer(serializers.Serializer):
             raise serializers.ValidationError('Bu username allaqachon band.')
         return value
 
-    def validate_email(self, value):
-        value = value.strip().lower()
-        user = self.context['user']
-        if User.objects.filter(email__iexact=value).exclude(pk=user.pk).exists():
-            raise serializers.ValidationError('Bu email boshqa akkauntga biriktirilgan.')
-        return value
-
     def validate_phone(self, value):
         phone = normalize_phone(value)
         if phone:
@@ -241,7 +230,7 @@ class ProfileUpdateSerializer(serializers.Serializer):
     @transaction.atomic
     def update(self, user, validated_data):
         profile = ensure_profile(user)
-        for field in ('first_name', 'last_name', 'username', 'email'):
+        for field in ('first_name', 'last_name', 'username'):
             if field in validated_data:
                 setattr(user, field, validated_data[field])
         user.save()
@@ -271,31 +260,25 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):
-    email = serializers.EmailField(required=False, allow_blank=True)
-    phone = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    phone = serializers.CharField(max_length=20)
 
     def validate(self, data):
-        email = (data.get('email') or '').strip()
-        phone = normalize_phone(data.get('phone') or '') if data.get('phone') else None
-        if not email and not phone:
-            raise serializers.ValidationError('Email yoki telefon raqamingizni kiriting (+998XXXXXXXXX).')
-        data['email'] = email
+        phone = normalize_phone(data.get('phone') or '')
+        if not phone:
+            raise serializers.ValidationError('Telefon raqamingizni kiriting (+998XXXXXXXXX).')
         data['phone'] = phone
         return data
 
 
 class PasswordResetConfirmSerializer(serializers.Serializer):
-    email = serializers.EmailField(required=False, allow_blank=True)
-    phone = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    phone = serializers.CharField(max_length=20)
     code = serializers.CharField(max_length=6)
     new_password = serializers.CharField(write_only=True, min_length=8)
 
     def validate(self, data):
-        email = (data.get('email') or '').strip()
-        phone = normalize_phone(data.get('phone') or '') if data.get('phone') else None
-        if not email and not phone:
-            raise serializers.ValidationError('Email yoki telefon raqamingizni kiriting.')
-        data['email'] = email
+        phone = normalize_phone(data.get('phone') or '')
+        if not phone:
+            raise serializers.ValidationError('Telefon raqamingizni kiriting.')
         data['phone'] = phone
         return data
 

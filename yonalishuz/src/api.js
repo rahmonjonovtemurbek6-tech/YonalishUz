@@ -102,8 +102,7 @@ export const logoutApi = refresh => api('/logout/', { method: 'POST', body: { re
 export const getMe = () => api('/me/')
 export const updateMe = (body, isFormData = false) => api('/me/', { method: 'PATCH', body, isFormData })
 export const changePasswordApi = payload => api('/change-password/', { method: 'POST', body: payload })
-// payload: { email } yoki { phone }
-export const requestPasswordResetApi = payload => api('/password-reset/request/', { method: 'POST', body: typeof payload === 'string' ? { email: payload } : payload })
+export const requestPasswordResetApi = payload => api('/password-reset/request/', { method: 'POST', body: typeof payload === 'string' ? { phone: payload } : payload })
 export const confirmPasswordResetApi = payload => api('/password-reset/confirm/', { method: 'POST', body: payload })
 
 // Fields, Courses, Lessons
