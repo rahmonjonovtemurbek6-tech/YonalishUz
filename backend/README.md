@@ -31,6 +31,10 @@ Repository ildizidagi `Dockerfile` Railway’da Django backendni ishga tushiradi
 - `DJANGO_SECRET_KEY` — maxfiy, tasodifiy production kaliti
 - `DJANGO_ALLOWED_HOSTS` — Railway bergan domen (masalan, `my-app.up.railway.app`)
 - `DB_ENGINE=postgresql` va `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` — Railway PostgreSQL service’iga ulanish qiymatlari
+- `ADMIN_USERNAME` — serverga yaratiladigan admin username (masalan, `admin`)
+- `ADMIN_PASSWORD` — admin uchun kuchli parol
+- `ADMIN_FIRST_NAME` — ixtiyoriy, admin ism (standart: `Admin`)
+- `ADMIN_EMAIL` — ixtiyoriy admin email
 
 Container ishga tushganda ma’lumotlar bazasi migratsiyalari avtomatik bajariladi. Frontend (`yonalishuz/`) alohida deploy qilinadi; uning `VITE_API_SERVER` qiymatini backend’ning public URL manziliga o‘rnating.
 
