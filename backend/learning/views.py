@@ -1,6 +1,7 @@
 from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import transaction
@@ -15,7 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from courses.models import Bolim, Dars, Enrollment, Kurs, LessonProgress, Soha
 from register.models import Profile, calculate_level, ensure_profile, level_title
-from register.serializers import UserSerializer
+from register.serializers import UserSerializer, normalize_phone
 from .models import (
     Achievement,
     Certificate,
@@ -1038,6 +1039,51 @@ class AdminUsersListView(APIView):
     def get(self, request):
         users = User.objects.select_related('profile').order_by('-date_joined')
         return Response(AdminUserSerializer(users, many=True).data)
+
+    @transaction.atomic
+    def post(self, request):
+        first_name = str(request.data.get('first_name', '')).strip()
+        last_name = str(request.data.get('last_name', '')).strip()
+        username = str(request.data.get('username', '')).strip()
+        email = str(request.data.get('email', '')).strip()
+        password = str(request.data.get('password', '')).strip()
+        phone_raw = str(request.data.get('phone', '')).strip()
+
+        if not first_name:
+            return Response({'detail': 'Ism kiritilishi shart.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not username:
+            username = phone_raw
+        if len(username) < 3:
+            return Response({'detail': 'Username kamida 3 ta belgidan iborat boʻlishi kerak.'}, status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(username__iexact=username).exists():
+            return Response({'detail': 'Bu username band.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not phone_raw:
+            return Response({'detail': 'Telefon raqami kiritilishi shart.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            phone = normalize_phone(phone_raw)
+        except Exception as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if Profile.objects.filter(phone=phone).exists():
+            return Response({'detail': 'Bu telefon raqam allaqachon roʻyxatdan oʻtgan.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not password or len(password) < 8:
+            return Response({'detail': 'Parol kamida 8 ta belgidan iborat boʻlishi kerak.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            return Response({'detail': ' '.join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User(
+            username=username,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+            is_staff=True,
+            is_active=True,
+        )
+        user.set_password(password)
+        user.save()
+        Profile.objects.create(user=user, phone=phone)
+        return Response(AdminUserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
 class AdminUserDetailView(APIView):

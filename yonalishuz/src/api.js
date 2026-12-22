@@ -206,6 +206,7 @@ export const adminUpdateAchievement = (id, body) => api(`/admin/achievements/${i
 export const adminDeleteAchievement = id => api(`/admin/achievements/${id}/`, { method: 'DELETE' })
 
 export const adminGetUsers = () => list('/admin/users/')
+export const adminCreateUser = body => api('/admin/users/', { method: 'POST', body })
 export const adminUpdateUser = (id, body) => api(`/admin/users/${id}/`, { method: 'PATCH', body })
 
 export const adminGetSections = (kursId = '') => list('/admin/sections/' + (kursId ? `?kurs=${kursId}` : ''))

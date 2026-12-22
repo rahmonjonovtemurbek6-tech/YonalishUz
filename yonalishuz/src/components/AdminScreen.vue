@@ -31,6 +31,7 @@ import {
   adminGetLessons,
   adminGetQuestions,
   adminGetUsers,
+  adminCreateUser,
   adminUpdateAchievement,
   adminUpdateCourse,
   adminUpdateExercise,
@@ -517,6 +518,42 @@ async function removeAchievement(id) {
 }
 
 // --- FOYDALANUVCHILAR ---
+const adminForm = reactive({
+  first_name: '',
+  last_name: '',
+  username: '',
+  email: '',
+  phone: '',
+  password: '',
+})
+const adminCreating = ref(false)
+
+function resetAdminForm() {
+  Object.assign(adminForm, {
+    first_name: '',
+    last_name: '',
+    username: '',
+    email: '',
+    phone: '',
+    password: '',
+  })
+}
+
+async function createAdmin() {
+  if (adminCreating.value) return
+  adminCreating.value = true
+  try {
+    const created = await adminCreateUser({ ...adminForm })
+    users.value.unshift(created)
+    resetAdminForm()
+    showToast('Yangi admin profil yaratildi')
+  } catch (e) {
+    showToast(e.message, 'error')
+  } finally {
+    adminCreating.value = false
+  }
+}
+
 async function toggleUserField(u, field) {
   try {
     const updated = await adminUpdateUser(u.id, { [field]: !u[field] })
@@ -937,7 +974,20 @@ async function toggleUserField(u, field) {
     </div>
 
     <!-- 7. FOYDALANUVCHILAR -->
-    <div v-else-if="activeTab === 'users'" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+    <div v-else-if="activeTab === 'users'" class="space-y-4">
+      <form @submit.prevent="createAdmin" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <input v-model="adminForm.first_name" required placeholder="Ism *" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
+        <input v-model="adminForm.last_name" placeholder="Familiya" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
+        <input v-model="adminForm.username" placeholder="Username (ixtiyoriy)" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
+        <input v-model="adminForm.email" type="email" placeholder="Email" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
+        <input v-model="adminForm.phone" required placeholder="Telefon: +998901234567 *" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
+        <input v-model="adminForm.password" type="password" required minlength="8" placeholder="Parol *" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
+        <button type="submit" :disabled="adminCreating" class="sm:col-span-2 lg:col-span-3 h-11 rounded-xl bg-brand text-white font-semibold disabled:opacity-60">
+          {{ adminCreating ? 'Yaratilmoqda...' : 'Yangi admin yaratish' }}
+        </button>
+      </form>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
       <table class="w-full text-left text-xs sm:text-sm">
         <thead class="border-b border-slate-200 dark:border-slate-800 text-slate-500">
           <tr>
@@ -987,5 +1037,6 @@ async function toggleUserField(u, field) {
         </tbody>
       </table>
     </div>
+  </div>
   </div>
 </template>
