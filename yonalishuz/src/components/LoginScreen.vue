@@ -144,7 +144,7 @@ async function confirmReset() {
 
         <form class="mt-6 space-y-4" @submit.prevent="login">
           <label class="block">
-            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Username yoki telefon raqam</span>
+            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Telefon raqam yoki username</span>
             <div class="mt-1.5 flex items-center gap-2.5 h-12 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
               <svg class="text-slate-400 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="5" width="18" height="14" rx="2" />

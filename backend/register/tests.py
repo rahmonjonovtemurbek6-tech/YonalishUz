@@ -464,6 +464,23 @@ class PhoneOnlyAuthTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('access', response.data)
 
+    def test_login_accepts_username_when_registered_with_custom_username(self):
+        response = self.client.post('/api/register/', {
+            'name': 'Aziza Karimova',
+            'username': 'aziza',
+            'phone': '+998941234567',
+            'password': 'StrongPassword123!',
+        }, format='json')
+        self.assertEqual(response.status_code, 201)
+
+        response = self.client.post('/api/login/', {
+            'identifier': 'aziza',
+            'password': 'StrongPassword123!',
+        }, format='json')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('access', response.data)
+
     def test_login_rejects_email_when_user_was_created_with_phone(self):
         registered = self.client.post('/api/register/', {
             'name': 'Bekzod',

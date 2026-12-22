@@ -179,7 +179,10 @@ class LoginSerializer(serializers.Serializer):
         password = data['password']
         user = authenticate(username=identifier, password=password)
         if user is None:
-            phone = normalize_phone(identifier)
+            try:
+                phone = normalize_phone(identifier)
+            except serializers.ValidationError:
+                phone = None
             if phone:
                 profile = Profile.objects.select_related('user').filter(phone=phone).first()
                 if profile:
