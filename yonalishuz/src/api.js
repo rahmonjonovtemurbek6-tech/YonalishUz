@@ -1,4 +1,7 @@
-export const SERVER = (import.meta.env.VITE_API_SERVER || window.location.origin).replace(/\/$/, '')
+const configuredServer = import.meta.env.VITE_API_SERVER?.trim()
+const isLocalFrontend = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+const defaultServer = isLocalFrontend ? 'http://127.0.0.1:8000' : window.location.origin
+export const SERVER = (configuredServer || defaultServer).replace(/\/+$/, '')
 const BASE = SERVER + '/api'
 
 export const getToken = () => localStorage.getItem('yonalishuz_access')

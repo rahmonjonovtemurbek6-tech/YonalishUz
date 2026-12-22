@@ -43,10 +43,10 @@ Container ishga tushganda ma’lumotlar bazasi migratsiyalari avtomatik bajarila
 2. Mahalliy ishlatishda backendning alohida terminalida Telegram polling jarayonini ishga tushiring. Ommaviy HTTPS domen talab qilinmaydi. Bot ichida `/register` yoki saytdagi roʻyxatdan oʻtish tugmasi orqali yangi akkaunt yaratiladi. `/login` buyrugʻi login kodi shu chatga yuborilishini tushuntiradi; kodni olish uchun saytda telefon raqamingizni kiriting:
 
    ```powershell
-   python manage.py run_telegram_bot
+   python ..\telegram_bot\run.py
    ```
 
-   Bu terminal ochiq turgan paytda bot update’larni oladi. Polling va webhookni bir vaqtda ishlatmang.
+   Buyruqni `backend/` ichidagi terminaldan ishga tushiring. Telegram bot alohida jarayon sifatida ishlaydi, lekin backend ma’lumotlar bazasi va kodidan foydalanadi. Bu terminal ochiq turgan paytda bot update’larni oladi. Polling va webhookni bir vaqtda ishlatmang.
    Login kodi 5 daqiqa amal qiladi va bir marta ishlaydi.
 3. Production’da serverni ommaga ochiq HTTPS domenida ishga tushiring, soʻng webhookni sozlang. `TELEGRAM_WEBHOOK_SECRET` qiymatini ham backend `.env` fayliga kiriting:
 
