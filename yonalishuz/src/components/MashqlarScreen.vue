@@ -157,10 +157,11 @@ function fmtDate(iso) {
             </div>
 
             <button
+              :disabled="!ex.questions_count"
               @click="router.push(`/exercises/${ex.id}`)"
-              class="w-full h-10 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition"
+              class="w-full h-10 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {{ ex.attempts_count > 0 ? 'Qayta ishlash →' : 'Boshlash →' }}
+              {{ ex.questions_count ? ex.attempts_count > 0 ? 'Qayta ishlash →' : 'Boshlash →' : 'Savollar kiritilmagan' }}
             </button>
           </div>
         </div>

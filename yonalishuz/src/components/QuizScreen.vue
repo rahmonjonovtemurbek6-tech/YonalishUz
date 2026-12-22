@@ -149,6 +149,12 @@ function fmtClock(sec) {
       <button @click="loadExercise" class="block mt-4 px-4 py-2 rounded-xl bg-brand text-white">Qayta boshlash</button>
     </div>
 
+    <div v-else-if="exercise && !questions.length" class="p-6 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300">
+      <p class="font-semibold">Bu testga hali savol qoʻshilmagan.</p>
+      <p class="text-sm mt-1">Administrator savollarni kiritgandan keyin testni ishlashingiz mumkin.</p>
+      <button @click="router.push('/exercises')" class="mt-4 px-4 py-2 rounded-xl bg-brand text-white text-sm font-semibold">Testlar roʻyxatiga qaytish</button>
+    </div>
+
     <!-- NATIJA EKRANI -->
     <div v-else-if="result" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
       <div class="text-center space-y-2">

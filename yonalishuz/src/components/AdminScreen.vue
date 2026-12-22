@@ -406,11 +406,15 @@ async function saveExercise() {
       kurs: exForm.kurs ? Number(exForm.kurs) : null,
       dars: exForm.dars ? Number(exForm.dars) : null,
     }
-    if (exEditId.value) await adminUpdateExercise(exEditId.value, payload)
-    else await adminCreateExercise(payload)
-    showToast('Test toʻplami saqlandi!')
+    const savedExercise = exEditId.value
+      ? await adminUpdateExercise(exEditId.value, payload)
+      : await adminCreateExercise(payload)
     resetExForm()
     exercises.value = await adminGetExercises()
+    await loadQuestions(savedExercise.id)
+    showToast(questions.value.length
+      ? 'Test toʻplami saqlandi!'
+      : 'Test saqlandi. Endi savol qoʻshing.')
   } catch (e) {
     showToast(e.message, 'error')
   }
@@ -814,6 +818,9 @@ async function toggleUserField(u, field) {
 
         <div class="lg:col-span-2 space-y-2.5">
           <h3 class="font-bold">Savollar ({{ questions.length }})</h3>
+          <p v-if="!questions.length" class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-700 dark:text-amber-300">
+            Bu testda hali savol yoʻq. Chapdagi formadan kamida bitta savol qoʻshing.
+          </p>
           <div v-for="q in questions" :key="q.id" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
             <div>
               <p class="font-semibold text-sm">{{ q.order_index }}. {{ q.prompt }}</p>

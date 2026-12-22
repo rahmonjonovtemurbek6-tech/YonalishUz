@@ -374,6 +374,9 @@ function loadYouTubeIframeApi() {
           <p v-if="hasVideo() && !videoWatched" class="text-xs text-amber-600 dark:text-amber-400">
             Testlarni ochish uchun videoni oxirigacha koʻring.
           </p>
+          <p v-if="lesson.exercises.some(ex => !ex.questions_count)" class="text-xs text-amber-600 dark:text-amber-400">
+            Ayrim testlarga savol qoʻshilmagan, ular tayyor boʻlmaguncha ochilmaydi.
+          </p>
           <p v-if="!testsPassed()" class="text-xs text-amber-600 dark:text-amber-400">
             XP olish uchun barcha mashqlarni 100% bajaring.
           </p>
@@ -384,13 +387,17 @@ function loadYouTubeIframeApi() {
             <button
               v-for="ex in lesson.exercises"
               :key="ex.id"
-              :disabled="hasVideo() && !videoWatched"
-              @click="videoWatched || !hasVideo()
+              :disabled="!ex.questions_count || (hasVideo() && !videoWatched)"
+              @click="ex.questions_count && (videoWatched || !hasVideo())
                 ? router.push(`/exercises/${ex.id}`)
-                : showToast('Avval videoni oxirigacha koʻring.', 'error')"
+                : ex.questions_count
+                  ? showToast('Avval videoni oxirigacha koʻring.', 'error')
+                  : showToast('Bu testga hali savol qoʻshilmagan.', 'error')"
               class="px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-brand dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {{ hasVideo() && !videoWatched ? '🔒' : '⚡' }} {{ ex.title }}
+              {{ !ex.questions_count ? '📝' : hasVideo() && !videoWatched ? '🔒' : '⚡' }} {{ ex.title }}
+              <span v-if="ex.questions_count">({{ ex.questions_count }} savol)</span>
+              <span v-else>(savolsiz)</span>
             </button>
           </div>
         </div>
