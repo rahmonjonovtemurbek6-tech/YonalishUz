@@ -1,5 +1,12 @@
+import mimetypes
+import os
+import re
+
+from django.conf import settings
 from django.db.models import Count, Q
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils._os import safe_join
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -9,6 +16,53 @@ from learning.serializers import ExerciseSetListSerializer
 from learning.services import apply_study_activity, evaluate_achievements, record_lesson_completion
 from .models import Dars, Enrollment, FavoriteCourse, Kurs, LessonProgress, Soha
 from .serializers import DarsSerializer, KursSerializer, SohaSerializer
+
+
+class MediaFileView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, path):
+        try:
+            file_path = safe_join(settings.MEDIA_ROOT, path)
+        except (AttributeError, ValueError):
+            raise Http404
+
+        if not os.path.isfile(file_path):
+            raise Http404
+
+        file_size = os.path.getsize(file_path)
+        content_type = mimetypes.guess_type(file_path)[0] or 'application/octet-stream'
+        range_header = request.headers.get('Range')
+
+        if range_header:
+            match = re.match(r'bytes=(\d*)-(\d*)', range_header)
+            if match:
+                start_text, end_text = match.groups()
+                if start_text:
+                    start = int(start_text)
+                    end = int(end_text) if end_text else file_size - 1
+                else:
+                    suffix_length = int(end_text or 0)
+                    start = max(file_size - suffix_length, 0)
+                    end = file_size - 1
+                if start >= file_size:
+                    return Response(status=416, headers={
+                        'Content-Range': f'bytes */{file_size}',
+                    })
+                end = min(end, file_size - 1)
+                with open(file_path, 'rb') as file_handle:
+                    file_handle.seek(start)
+                    content = file_handle.read(end - start + 1)
+                response = HttpResponse(content, status=206, content_type=content_type)
+                response['Content-Length'] = str(end - start + 1)
+                response['Content-Range'] = f'bytes {start}-{end}/{file_size}'
+                response['Accept-Ranges'] = 'bytes'
+                return response
+
+        response = FileResponse(open(file_path, 'rb'), content_type=content_type)
+        response['Accept-Ranges'] = 'bytes'
+        response['Content-Length'] = str(file_size)
+        return response
 
 
 class SohaListView(APIView):

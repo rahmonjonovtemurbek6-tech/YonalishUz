@@ -21,6 +21,7 @@ const discussion = ref([])
 const discussionMessage = ref('')
 const savingNote = ref(false)
 const postingQuestion = ref(false)
+const videoError = ref('')
 
 let studyTimer = null
 let youtubePlayer = null
@@ -38,6 +39,7 @@ function embedVideoUrl(url) {
 async function loadLesson(id) {
   loading.value = true
   error.value = ''
+  videoError.value = ''
   completionBanner.value = null
   try {
     lesson.value = await getLessonDetail(id)
@@ -267,8 +269,10 @@ function loadYouTubeIframeApi() {
           <video
             :src="mediaUrl(lesson.video_fayl_url)"
             controls
+            preload="metadata"
             class="w-full h-full"
             @ended="onHtmlVideoEnded"
+            @error="videoError = 'Video yuklanmadi yoki format brauzer tomonidan qoʻllab-quvvatlanmadi. Administrator video faylini tekshirishi kerak.'"
           ></video>
         </div>
         <div v-else-if="lesson.video" class="rounded-2xl overflow-hidden bg-black aspect-video">
@@ -286,6 +290,9 @@ function loadYouTubeIframeApi() {
         <div v-else class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-sm text-slate-500 dark:text-slate-400">
           Ushbu dars matn va qoʻshimcha materiallar koʻrinishida taqdim etilgan.
         </div>
+        <p v-if="videoError" class="text-xs text-red-600 dark:text-red-400">
+          {{ videoError }}
+        </p>
         <p v-if="hasVideo()" class="text-xs" :class="videoWatched ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'">
           {{ videoWatched ? '✓ Video butunicha koʻrilgan.' : 'Videoni oxirigacha koʻrib chiqing — shu yerdan XP ochiladi.' }}
         </p>
