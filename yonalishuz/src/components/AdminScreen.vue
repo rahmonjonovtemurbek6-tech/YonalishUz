@@ -519,22 +519,14 @@ async function removeAchievement(id) {
 
 // --- FOYDALANUVCHILAR ---
 const adminForm = reactive({
-  first_name: '',
-  last_name: '',
   username: '',
-  email: '',
-  phone: '',
   password: '',
 })
 const adminCreating = ref(false)
 
 function resetAdminForm() {
   Object.assign(adminForm, {
-    first_name: '',
-    last_name: '',
     username: '',
-    email: '',
-    phone: '',
     password: '',
   })
 }
@@ -976,11 +968,7 @@ async function toggleUserField(u, field) {
     <!-- 7. FOYDALANUVCHILAR -->
     <div v-else-if="activeTab === 'users'" class="space-y-4">
       <form @submit.prevent="createAdmin" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <input v-model="adminForm.first_name" required placeholder="Ism *" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
-        <input v-model="adminForm.last_name" placeholder="Familiya" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
-        <input v-model="adminForm.username" placeholder="Username (ixtiyoriy)" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
-        <input v-model="adminForm.email" type="email" placeholder="Email" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
-        <input v-model="adminForm.phone" required placeholder="Telefon: +998901234567 *" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
+        <input v-model="adminForm.username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.-]+" placeholder="Username *" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
         <input v-model="adminForm.password" type="password" required minlength="8" placeholder="Parol *" class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
         <button type="submit" :disabled="adminCreating" class="sm:col-span-2 lg:col-span-3 h-11 rounded-xl bg-brand text-white font-semibold disabled:opacity-60">
           {{ adminCreating ? 'Yaratilmoqda...' : 'Yangi admin yaratish' }}

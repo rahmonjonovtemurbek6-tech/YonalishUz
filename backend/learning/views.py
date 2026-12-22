@@ -1,4 +1,5 @@
 from datetime import timedelta
+import re
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
@@ -1042,29 +1043,28 @@ class AdminUsersListView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        first_name = str(request.data.get('first_name', '')).strip()
-        last_name = str(request.data.get('last_name', '')).strip()
         username = str(request.data.get('username', '')).strip()
+        first_name = str(request.data.get('first_name', '')).strip() or username
+        last_name = str(request.data.get('last_name', '')).strip()
         email = str(request.data.get('email', '')).strip()
-        password = str(request.data.get('password', '')).strip()
+        password = str(request.data.get('password', ''))
         phone_raw = str(request.data.get('phone', '')).strip()
 
-        if not first_name:
-            return Response({'detail': 'Ism kiritilishi shart.'}, status=status.HTTP_400_BAD_REQUEST)
-        if not username:
-            username = phone_raw
-        if len(username) < 3:
-            return Response({'detail': 'Username kamida 3 ta belgidan iborat boʻlishi kerak.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not re.fullmatch(r'[A-Za-z0-9_.-]{3,30}', username):
+            return Response(
+                {'detail': 'Username 3-30 ta harf, raqam yoki _ . - belgisidan iborat boʻlishi kerak.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         if User.objects.filter(username__iexact=username).exists():
             return Response({'detail': 'Bu username band.'}, status=status.HTTP_400_BAD_REQUEST)
-        if not phone_raw:
-            return Response({'detail': 'Telefon raqami kiritilishi shart.'}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            phone = normalize_phone(phone_raw)
-        except Exception as exc:
-            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        if Profile.objects.filter(phone=phone).exists():
-            return Response({'detail': 'Bu telefon raqam allaqachon roʻyxatdan oʻtgan.'}, status=status.HTTP_400_BAD_REQUEST)
+        phone = None
+        if phone_raw:
+            try:
+                phone = normalize_phone(phone_raw)
+            except ValidationError as exc:
+                return Response({'detail': ' '.join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+            if Profile.objects.filter(phone=phone).exists():
+                return Response({'detail': 'Bu telefon raqam allaqachon roʻyxatdan oʻtgan.'}, status=status.HTTP_400_BAD_REQUEST)
         if not password or len(password) < 8:
             return Response({'detail': 'Parol kamida 8 ta belgidan iborat boʻlishi kerak.'}, status=status.HTTP_400_BAD_REQUEST)
         try:

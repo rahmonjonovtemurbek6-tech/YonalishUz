@@ -77,6 +77,20 @@ class PlatformAPITestCase(TestCase):
             explanation='HyperText Markup Language.',
         )
 
+    def test_admin_can_create_admin_with_username_and_password_without_phone(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post('/api/admin/users/', {
+            'username': 'new_admin',
+            'password': 'StrongPassword123!',
+        }, format='json')
+
+        self.assertEqual(response.status_code, 201)
+        created = User.objects.get(username='new_admin')
+        self.assertTrue(created.is_staff)
+        self.assertTrue(created.check_password('StrongPassword123!'))
+        self.assertIsNone(created.profile.phone)
+
     def test_auth_and_permissions(self):
         self.client.force_authenticate(user=self.user)
         res = self.client.get('/api/admin/stats/')
