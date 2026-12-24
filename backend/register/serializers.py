@@ -262,28 +262,27 @@ class ChangePasswordSerializer(serializers.Serializer):
         return value
 
 
-class PasswordResetRequestSerializer(serializers.Serializer):
-    phone = serializers.CharField(max_length=20)
-
+class ResetContactMixin:
     def validate(self, data):
+        email = (data.get('email') or '').strip().lower()
         phone = normalize_phone(data.get('phone') or '')
-        if not phone:
-            raise serializers.ValidationError('Telefon raqamingizni kiriting (+998XXXXXXXXX).')
-        data['phone'] = phone
+        if not email and not phone:
+            raise serializers.ValidationError('Telefon raqamingiz (+998XXXXXXXXX) yoki emailingizni kiriting.')
+        data['email'] = email
+        data['phone'] = phone or ''
         return data
 
 
-class PasswordResetConfirmSerializer(serializers.Serializer):
-    phone = serializers.CharField(max_length=20)
+class PasswordResetRequestSerializer(ResetContactMixin, serializers.Serializer):
+    phone = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+
+
+class PasswordResetConfirmSerializer(ResetContactMixin, serializers.Serializer):
+    phone = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
     code = serializers.CharField(max_length=6)
     new_password = serializers.CharField(write_only=True, min_length=8)
-
-    def validate(self, data):
-        phone = normalize_phone(data.get('phone') or '')
-        if not phone:
-            raise serializers.ValidationError('Telefon raqamingizni kiriting.')
-        data['phone'] = phone
-        return data
 
     def validate_new_password(self, value):
         validate_password(value)

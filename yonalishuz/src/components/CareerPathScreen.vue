@@ -1,4 +1,5 @@
 <script setup>
+import CareerTest from './CareerTest.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getKurslar, getSohalar } from '../api'
@@ -64,6 +65,7 @@ function chooseField(id) {
 
 <template>
   <div class="space-y-6">
+    <CareerTest />
     <header class="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white">
       <p class="text-xs uppercase tracking-widest text-indigo-100">Yoʻnalish testi</p>
       <h1 class="text-2xl sm:text-3xl font-bold mt-2">Qiziqishingizga mos oʻquv yoʻlini toping</h1>

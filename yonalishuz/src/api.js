@@ -227,3 +227,7 @@ export const adminDeleteCertificate = id => api(`/admin/certificates/${id}/`, { 
 // Oʻquvchi murojaati
 export const getMyContacts = () => list('/contact/')
 export const sendContact = body => api('/contact/', { method: 'POST', body })
+
+// Kasb tanlash testi
+export const getCareerQuestions = () => api('/career/questions/')
+export const saveCareerResult = answers => api('/career/save-result/', { method: 'POST', body: { answers } })

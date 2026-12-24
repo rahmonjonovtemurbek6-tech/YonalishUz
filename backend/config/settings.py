@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'register',
     'courses',
     'learning.apps.LearningConfig',
+    'career_test',
 ]
 
 MIDDLEWARE = [
@@ -310,5 +311,6 @@ if not DEBUG:
 
 # FILE UPLOAD
 
-FILE_UPLOAD_MAX_MEMORY_SIZE = 500 * 1024 * 1024
-DATA_UPLOAD_MAX_MEMORY_SIZE = 500 * 1024 * 1024
+# Katta fayllar diskka yoziladi, xotirada ushlab turilmaydi
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
