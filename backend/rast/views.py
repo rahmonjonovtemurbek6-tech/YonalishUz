@@ -45,6 +45,8 @@ class UserView(APIView):
 
     def patch(self, request, pk):
         user = get_object_or_404(get_user_model(), pk=pk)
+        if user.is_superuser and not request.user.is_superuser:
+            return Response({'detail': 'Superuserni oʻzgartirishga ruxsat yoʻq.'}, status=status.HTTP_403_FORBIDDEN)
         serializer = UserSerializer(user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -52,6 +54,8 @@ class UserView(APIView):
 
     def delete(self, request, pk):
         user = get_object_or_404(get_user_model(), pk=pk)
+        if user.is_superuser and not request.user.is_superuser:
+            return Response({'detail': 'Superuserni oʻzgartirishga ruxsat yoʻq.'}, status=status.HTTP_403_FORBIDDEN)
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

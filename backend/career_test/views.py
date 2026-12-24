@@ -4,6 +4,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from courses.models import Kurs, Soha
 from .models import Question, TestResult
 from .serializers import QuestionSerializer
 
@@ -25,25 +26,30 @@ def save_result(request):
     if not isinstance(answers, list) or not answers:
         return Response({'error': 'Javoblar yuborilmadi'}, status=400)
 
-    scores = {'dev': 0, 'lang': 0, 'design': 0, 'biz': 0}
+    scores = {code: 0 for code, _ in Soha.FIELD_CHOICES}
 
     for answer in answers:
-        if answer in scores:
+        if isinstance(answer, str) and answer in scores:
             scores[answer] += 1
 
+    if not any(scores.values()):
+        return Response({'error': 'Javoblar notoʻgʻri'}, status=400)
+
     best_field = max(scores, key=scores.get)
+    courses = Kurs.objects.filter(soha__field_code=best_field, is_published=True)
 
     result = TestResult.objects.create(
         user=request.user,
         best_field=best_field,
         scores=scores,
         answers=answers,
-        course=course
+        course=str(course)[:200]
     )
 
     return Response({
         'id': result.id,
         'best_field': result.best_field,
         'scores': result.scores,
-        'course': result.course
+        'course': result.course,
+        'recommended_courses': [{'id': k.id, 'nomi': k.nomi, 'daraja': k.daraja} for k in courses[:5]],
     })

@@ -49,7 +49,10 @@ class MediaFileView(APIView):
                     return Response(status=416, headers={
                         'Content-Range': f'bytes */{file_size}',
                     })
-                end = min(end, file_size - 1)
+                # Katta video butunlay xotiraga o'qilmasin: 2 MB bo'laklab beriladi
+                end = min(end, file_size - 1, start + 2 * 1024 * 1024 - 1)
+                if end < start:
+                    return HttpResponse(status=416, headers={'Content-Range': f'bytes */{file_size}'})
                 with open(file_path, 'rb') as file_handle:
                     file_handle.seek(start)
                     content = file_handle.read(end - start + 1)
@@ -179,7 +182,10 @@ class DarsDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        dars = get_object_or_404(Dars.objects.select_related('kurs'), pk=pk)
+        lessons = Dars.objects.select_related('kurs')
+        if not request.user.is_staff:
+            lessons = lessons.filter(kurs__is_published=True)
+        dars = get_object_or_404(lessons, pk=pk)
         LessonProgress.objects.get_or_create(user=request.user, dars=dars)
         data = DarsSerializer(dars, context={'request': request}).data
         exercises = ExerciseSet.objects.filter(dars=dars, is_published=True)

@@ -1,3 +1,6 @@
+from rest_framework.throttling import AnonRateThrottle
+from django.core.mail import send_mail
+from django.contrib.auth import get_user_model
 import secrets
 from datetime import timedelta
 from django.conf import settings
@@ -107,14 +110,28 @@ def find_reset_user(phone):
     return None
 
 
+def reset_user_from(data):
+    if data['phone']:
+        return find_reset_user(data['phone'])
+    users = list(get_user_model().objects.filter(email__iexact=data['email'], is_active=True)[:2])
+    return users[0] if len(users) == 1 else None
+
+
+class ResetThrottle(AnonRateThrottle):
+    # Kodni tanlab topishga (brute force) qarshi cheklov
+    scope = 'password_reset'
+    rate = '10/hour'
+
+
 class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ResetThrottle]
 
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         phone = serializer.validated_data['phone']
-        user = find_reset_user(phone)
+        user = reset_user_from(serializer.validated_data)
         if user:
             PasswordResetCode.objects.filter(user=user, is_used=False).update(is_used=True)
             code = f'{secrets.randbelow(900000) + 100000}'
@@ -129,6 +146,9 @@ class PasswordResetRequestView(APIView):
                 sent = send_telegram_message(account.chat_id, message) if account else False
                 if not sent:
                     send_sms(phone, message)
+            else:
+                send_mail('YonalishUz: parolni tiklash', f'Tiklash kodi: {code}. Kod 15 daqiqa amal qiladi.',
+                          settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=True)
 
         return Response({
             'detail': 'Agar akkaunt mavjud boʻlsa, kod ulangan Telegram botga yoki SMS orqali yuborildi.',
@@ -137,6 +157,7 @@ class PasswordResetRequestView(APIView):
 
 class PasswordResetConfirmView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ResetThrottle]
 
     def post(self, request):
         serializer = PasswordResetConfirmSerializer(data=request.data)
@@ -144,7 +165,7 @@ class PasswordResetConfirmView(APIView):
         code = serializer.validated_data['code'].strip()
         new_password = serializer.validated_data['new_password']
 
-        user = find_reset_user(serializer.validated_data['phone'])
+        user = reset_user_from(serializer.validated_data)
         if not user:
             return Response({'detail': 'Maʼlumot yoki tasdiqlash kodi notoʻgʻri.'}, status=status.HTTP_400_BAD_REQUEST)
 
