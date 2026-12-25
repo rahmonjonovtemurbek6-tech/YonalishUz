@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 from io import BytesIO, StringIO
 from unittest.mock import MagicMock, patch
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 
 from django.core.management import call_command, CommandError
@@ -431,6 +431,34 @@ class TelegramAccountLinkTests(TestCase):
             'Roʻyxatdan oʻtish uchun telefon raqamingizni yuboring.',
         ))
         self.assertTrue(send_message.call_args.kwargs['reply_markup']['keyboard'][0][0]['request_contact'])
+
+@override_settings(TELEGRAM_BOT_TOKEN='bot-secret', TELEGRAM_BOT_USERNAME='test_bot')
+class TelegramPollingResilienceTests(TestCase):
+    @patch('register.management.commands.run_telegram_bot.close_old_connections')
+    @patch('register.management.commands.run_telegram_bot.time.sleep')
+    @patch('register.management.commands.run_telegram_bot.process_telegram_update')
+    @patch('register.management.commands.run_telegram_bot.urlopen')
+    def test_polling_survives_network_and_handler_errors(self, urlopen, process, sleep, _close):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = (
+            b'{"ok":true,"result":[{"update_id":1},{"update_id":2}]}'
+        )
+        urlopen.side_effect = [
+            URLError(ConnectionResetError(104, 'Connection reset by peer')),
+            TimeoutError(),
+            HTTPError('url', 502, 'Bad Gateway', {}, BytesIO()),
+            response,
+            KeyboardInterrupt(),
+        ]
+        process.side_effect = [RuntimeError('boom'), None]
+
+        with self.assertLogs('register.management.commands.run_telegram_bot', 'ERROR'):
+            call_command('run_telegram_bot', stdout=StringIO(), stderr=StringIO())
+
+        self.assertEqual(process.call_count, 2)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list[:3]], [1, 2, 4])
+        self.assertIn('offset=3', urlopen.call_args.args[0])
+
 
 class PhoneOnlyAuthTests(TestCase):
     def setUp(self):
